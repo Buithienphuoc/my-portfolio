@@ -5,9 +5,9 @@
 //   Angular  ──HTTP──►   │  bootstrap (Play app)         │  routes, composition root, seeding,
 //                        │  wires adapters to ports      │  knowledge-source adapters
 //                        └──────────────┬───────────────┘
-//            ┌──────────┬──────────┬────┴─────┬──────────┬──────────┬──────────┐
-//            ▼          ▼          ▼          ▼          ▼          ▼          ▼
-//          media     profile     page      project     post     mailbox    chatbot
+//            ┌──────────┬──────────┬────┴─────┬──────────┬──────────┬──────────┬──────────┐
+//            ▼          ▼          ▼          ▼          ▼          ▼          ▼          ▼
+//          media     profile     page      project     post     mailbox    hobby     chatbot
 //            │  each module: domain ◄ application (ports + services) ◄ adapters (Postgres, HTTP)
 //            └──────────┴──────────┴────┬─────┴──────────┴──────────┴──────────┘
 //                                       ▼
@@ -75,6 +75,7 @@ lazy val page    = domainModule("page")
 lazy val projects = domainModule("projects")
 lazy val post    = domainModule("post")
 lazy val mailbox = domainModule("mailbox")
+lazy val hobby   = domainModule("hobby")
 
 /** The AI assistant: LangGraph4j graph + LangChain4j adapters for Ollama, RAG over the database. */
 lazy val chatbot = domainModule("chatbot")
@@ -87,7 +88,7 @@ lazy val chatbot = domainModule("chatbot")
 /** The Play application: routes, composition root, start-up seeding. */
 lazy val bootstrap = (Project("bootstrap", file("bootstrap")))
   .enablePlugins(PlayScala)
-  .dependsOn(core, platform, media, profile, page, projects, post, mailbox, chatbot)
+  .dependsOn(core, platform, media, profile, page, projects, post, mailbox, hobby, chatbot)
   .settings(common,
     name := "portfolio",
     PlayKeys.playDefaultPort := 9000,
@@ -96,5 +97,5 @@ lazy val bootstrap = (Project("bootstrap", file("bootstrap")))
   )
 
 lazy val root = (Project("portfolio-backend", file(".")))
-  .aggregate(core, platform, media, profile, page, projects, post, mailbox, chatbot, bootstrap)
+  .aggregate(core, platform, media, profile, page, projects, post, mailbox, hobby, chatbot, bootstrap)
   .settings(publish / skip := true)

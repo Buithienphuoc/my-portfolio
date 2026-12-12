@@ -1,0 +1,151 @@
+@if (resume(); as r) {
+  <section class="hero container">
+    <div class="identity rise">
+      <div class="disc">
+        <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+        @if (r.profile.avatarUrl) { <img [src]="r.profile.avatarUrl" [alt]="r.profile.fullName" /> }
+      </div>
+      <div class="status mono"><span class="dot"></span> ONLINE · {{ r.profile.location }}</div>
+    </div>
+
+    <div class="intro">
+      <div class="kicker mono rise" style="animation-delay:.1s">// USER PROFILE LOADED</div>
+      <h1 class="rise" style="animation-delay:.2s">
+        <span class="glitch" [attr.data-text]="r.profile.fullName">{{ r.profile.fullName }}</span>
+      </h1>
+      <p class="headline rise" style="animation-delay:.3s">{{ r.profile.headline }}</p>
+      <div class="degrees rise" style="animation-delay:.4s">
+        @for (e of r.education; track e.degree) {
+          <div class="degree panel"><span class="mono muted">{{ e.institution }}</span><strong>{{ e.degree }}</strong></div>
+        }
+      </div>
+      @if (page(); as p) { <div class="lead prose rise" style="animation-delay:.5s" [innerHTML]="p.bodyMd | markdown"></div> }
+      <div class="cta rise" style="animation-delay:.6s">
+        <a class="btn" routerLink="/projects">View projects</a>
+        <a class="btn orange" routerLink="/mailbox">Send a message</a>
+        @if (r.profile.githubUrl) { <a class="btn ghost" [href]="r.profile.githubUrl" target="_blank" rel="noopener">GitHub ↗</a> }
+        @if (r.profile.linkedinUrl) { <a class="btn ghost" [href]="r.profile.linkedinUrl" target="_blank" rel="noopener">LinkedIn ↗</a> }
+      </div>
+    </div>
+  </section>
+
+  <div class="container">
+    <div class="stats">
+      @for (s of stats(); track s.label) {
+        <div class="stat"><div class="value">{{ s.value }}</div><div class="label mono">{{ s.label }}</div></div>
+      }
+    </div>
+
+    <section class="section" id="about">
+      <div class="section-title"><span class="index">01</span><h2>About</h2></div>
+      <div class="about">
+        <div class="panel prose" [innerHTML]="r.profile.summaryMd | markdown"></div>
+        <div class="panel orange goals">
+          <h3 class="accent">Mission parameters</h3>
+          <ol>@for (g of r.profile.goals; track g) { <li>{{ g }}</li> }</ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="experience">
+      <div class="section-title"><span class="index">02</span><h2>Experience</h2></div>
+      <div class="timeline">
+        @for (e of work(); track e.id) {
+          <article class="node">
+            <div class="when mono">{{ e.periodLabel }} @if (e.current) { <span class="tag orange">NOW</span> }</div>
+            <div class="panel">
+              <h3>{{ e.role }} <span class="muted">·</span> <span class="org">{{ e.organization }}</span></h3>
+              <div class="prose" [innerHTML]="e.summaryMd | markdown"></div>
+              @if (e.items.length) {
+                <details>
+                  <summary class="mono">Projects ({{ e.items.length }})</summary>
+                  <div class="items">
+                    @for (i of e.items; track i.title) {
+                      <div class="item"><strong>{{ i.title }}</strong><div class="prose muted" [innerHTML]="i.detailMd | markdown"></div></div>
+                    }
+                  </div>
+                </details>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    </section>
+
+    <section class="section" id="education">
+      <div class="section-title"><span class="index">03</span><h2>Education</h2></div>
+      <div class="edu">
+        @for (e of r.education; track e.degree) {
+          <article class="panel">
+            <div class="mono accent">{{ e.periodLabel }}</div>
+            <h3>{{ e.degree }}</h3>
+            <div class="muted mono">{{ e.institution }}</div>
+            <div class="prose" [innerHTML]="e.detailsMd | markdown"></div>
+          </article>
+        }
+      </div>
+    </section>
+
+    <section class="section" id="skills">
+      <div class="section-title"><span class="index">04</span><h2>Skills</h2></div>
+      <div class="skills">
+        @for (c of r.skills; track c.name) {
+          <div class="panel">
+            <h3 class="mono">{{ c.name }}</h3>
+            <div class="tags">@for (s of c.skills; track s) { <span class="tag">{{ s }}</span> }</div>
+          </div>
+        }
+      </div>
+    </section>
+
+    @if (other().length) {
+      <section class="section" id="community">
+        <div class="section-title"><span class="index">05</span><h2>Leadership & more</h2></div>
+        <div class="edu">
+          @for (e of other(); track e.id) {
+            <article class="panel">
+              <div class="mono accent">{{ e.periodLabel }}</div>
+              <h3>{{ e.role }}</h3>
+              <div class="muted mono">{{ e.organization }}</div>
+              <div class="prose" [innerHTML]="e.summaryMd | markdown"></div>
+            </article>
+          }
+        </div>
+      </section>
+    }
+
+    @if (featured().length) {
+      <section class="section">
+        <div class="section-title"><span class="index">06</span><h2>Featured programs</h2></div>
+        <div class="featured">
+          @for (p of featured(); track p.slug) {
+            <a class="panel card" [routerLink]="['/projects', p.slug]">
+              <div class="mono accent">{{ p.category }}</div>
+              <h3>{{ p.name }}</h3>
+              <p class="muted">{{ p.tagline }}</p>
+              <div class="tags">@for (t of p.tags.slice(0, 5); track t.slug) { <span class="tag">{{ t.name }}</span> }</div>
+            </a>
+          }
+        </div>
+        <div class="more"><a class="btn" routerLink="/projects">All projects →</a></div>
+      </section>
+    }
+
+    @if (posts().length) {
+      <section class="section">
+        <div class="section-title"><span class="index">07</span><h2>Latest logs</h2></div>
+        <div class="featured">
+          @for (p of posts(); track p.slug) {
+            <a class="panel card" [routerLink]="['/posts', p.slug]">
+              <div class="mono muted">{{ p.publishedAt?.slice(0, 10) }} · {{ p.readingMinutes }} min</div>
+              <h3>{{ p.title }}</h3>
+              <p class="muted">{{ p.excerpt }}</p>
+            </a>
+          }
+        </div>
+      </section>
+    }
+  </div>
+} @else {
+  <div class="container page"><div class="loader">Booting profile</div></div>
+}

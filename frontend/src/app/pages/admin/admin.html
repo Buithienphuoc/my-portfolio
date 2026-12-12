@@ -1,0 +1,122 @@
+<div class="container page">
+  <div class="mono accent">// ROOT ACCESS</div>
+  <h1>Control room</h1>
+
+  @if (!token()) {
+    <form class="panel login" (ngSubmit)="login()">
+      <div class="field">
+        <label for="token">Admin token</label>
+        <input id="token" name="token" type="password" [(ngModel)]="tokenInput" autocomplete="current-password" />
+      </div>
+      @if (error()) { <p class="err mono">{{ error() }}</p> }
+      <button class="btn" type="submit" [disabled]="!tokenInput.trim()">Enter</button>
+      <p class="muted small">The token is the <code>ADMIN_TOKEN</code> environment variable of the backend.</p>
+    </form>
+  } @else {
+    <div class="tabs">
+      <button class="tag" [class.active]="tab() === 'inbox'" (click)="tab.set('inbox')">Mailbox @if (unread()) { <b>{{ unread() }}</b> }</button>
+      <button class="tag" [class.active]="tab() === 'posts'" (click)="tab.set('posts')">Posts</button>
+      <button class="tag" [class.active]="tab() === 'assistant'" (click)="tab.set('assistant')">Assistant</button>
+      <span class="spacer"></span>
+      <button class="btn small ghost" (click)="logout()">Log out</button>
+    </div>
+    @if (error()) { <p class="err mono">{{ error() }}</p> }
+
+    @switch (tab()) {
+      @case ('inbox') {
+        <div class="toolbar">
+          <select [ngModel]="filter()" (ngModelChange)="filter.set($event); loadInbox()">
+            <option value="">Inbox (all but spam)</option>
+            <option value="NEW">New</option><option value="READ">Read</option>
+            <option value="ARCHIVED">Archived</option><option value="SPAM">Spam</option>
+          </select>
+        </div>
+        <div class="list">
+          @for (m of messages(); track m.id) {
+            <article class="panel msg" [class.orange]="m.status === 'NEW'">
+              <header>
+                <strong>{{ m.senderName }}</strong>
+                <a [href]="'mailto:' + m.email">{{ m.email }}</a>
+                @if (m.facebookUrl) { <a [href]="m.facebookUrl" target="_blank" rel="noopener noreferrer">Facebook ↗</a> }
+                <span class="muted mono">{{ m.createdAt | date: 'medium' }}</span>
+                <span class="tag">{{ m.status }}</span>
+              </header>
+              @if (m.subject) { <h3>{{ m.subject }}</h3> }
+              <p class="content">{{ m.content }}</p>
+              <div class="actions">
+                @if (m.status === 'NEW') { <button class="btn small" (click)="mark(m, 'READ')">Mark read</button> }
+                @else { <button class="btn small ghost" (click)="mark(m, 'NEW')">Mark unread</button> }
+                <button class="btn small ghost" (click)="mark(m, 'ARCHIVED')">Archive</button>
+                <button class="btn small ghost" (click)="mark(m, 'SPAM')">Spam</button>
+                <button class="btn small orange" (click)="remove(m)">Delete</button>
+              </div>
+            </article>
+          } @empty { <p class="muted">No messages.</p> }
+        </div>
+      }
+
+      @case ('posts') {
+        @if (editingId() === null) {
+          <div class="toolbar"><button class="btn" (click)="newPost()">+ New post</button></div>
+          <div class="list">
+            @for (p of posts(); track p.id) {
+              <div class="panel row">
+                <div>
+                  <strong>{{ p.title }}</strong>
+                  <div class="muted mono small">/posts/{{ p.slug }} · {{ p.status }} · {{ p.publishedAt | date }}</div>
+                </div>
+                <div class="actions">
+                  <button class="btn small" (click)="edit(p)">Edit</button>
+                  <button class="btn small orange" (click)="removePost(p)">Delete</button>
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <form class="panel editor" (ngSubmit)="save()">
+            <div class="grid2">
+              <div class="field"><label>Title</label><input name="title" [(ngModel)]="draft.title" />
+                @if (fieldErrors()['title']; as e) { <span class="error">{{ e }}</span> }</div>
+              <div class="field"><label>Slug (optional)</label><input name="slug" [(ngModel)]="draft.slug" />
+                @if (fieldErrors()['slug']; as e) { <span class="error">{{ e }}</span> }</div>
+            </div>
+            <div class="field"><label>Excerpt</label><input name="excerpt" [(ngModel)]="draft.excerpt" maxlength="500" /></div>
+            <div class="grid2">
+              <div class="field"><label>Tags (comma separated slugs)</label><input name="tags" [(ngModel)]="tagsText" />
+                @if (fieldErrors()['tags']; as e) { <span class="error">{{ e }}</span> }</div>
+              <div class="field"><label>Status</label>
+                <select name="status" [(ngModel)]="draft.status"><option>DRAFT</option><option>PUBLISHED</option><option>ARCHIVED</option></select></div>
+            </div>
+            <div class="field">
+              <label>Body (Markdown) <button type="button" class="linkish" (click)="preview.set(!preview())">{{ preview() ? 'edit' : 'preview' }}</button></label>
+              @if (preview()) { <div class="prose previewbox" [innerHTML]="draft.bodyMd | markdown"></div> }
+              @else { <textarea name="body" [(ngModel)]="draft.bodyMd" rows="16"></textarea> }
+              @if (fieldErrors()['bodyMd']; as e) { <span class="error">{{ e }}</span> }
+            </div>
+            <div class="actions">
+              <button class="btn" type="submit" [disabled]="busy()">Save</button>
+              <button class="btn ghost" type="button" (click)="cancel()">Cancel</button>
+            </div>
+          </form>
+        }
+      }
+
+      @case ('assistant') {
+        <div class="panel">
+          @if (status(); as s) {
+            <dl class="kv">
+              <dt>Chat model</dt><dd>{{ s.chatModel }} · <span [class.ok]="s.modelReachable" [class.bad]="!s.modelReachable">{{ s.modelReachable ? 'Ollama reachable' : 'Ollama offline' }}</span></dd>
+              <dt>Embedding model</dt><dd>{{ s.embeddingModel }}</dd>
+              <dt>Knowledge chunks</dt><dd>{{ s.chunks }} ({{ s.embeddedChunks }} with embeddings)</dd>
+            </dl>
+          }
+          <button class="btn" (click)="reindex()" [disabled]="busy()">{{ busy() ? 'Indexing…' : 'Rebuild knowledge base' }}</button>
+          @if (report(); as r) {
+            <p class="mono small">{{ r.documents }} documents → {{ r.chunks }} chunks, {{ r.embedded }} embedded ({{ r.reusedEmbeddings }} reused)
+              @if (r.error) { <span class="bad"> · {{ r.error }}</span> }</p>
+          }
+        </div>
+      }
+    }
+  }
+</div>

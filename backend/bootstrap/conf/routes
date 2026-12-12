@@ -1,0 +1,39 @@
+# Portfolio REST API. Controller order of first appearance = constructor order in AppComponents.
+
+GET     /api/health                     portfolio.bootstrap.HealthController.health
+
+# ---- page module
+GET     /api/navigation                 portfolio.page.adapter.http.PageController.navigation
+GET     /api/pages/:slug                portfolio.page.adapter.http.PageController.get(slug: String)
+PUT     /api/admin/pages/:slug          portfolio.page.adapter.http.PageController.update(slug: String)
+
+# ---- profile module
+GET     /api/profile                    portfolio.profile.adapter.http.ProfileController.resume
+
+# ---- projects module
+GET     /api/projects                   portfolio.projects.adapter.http.ProjectController.list(category: Option[String], tag: Option[String])
+GET     /api/projects/:slug             portfolio.projects.adapter.http.ProjectController.get(slug: String)
+
+# ---- post module
+GET     /api/posts                      portfolio.post.adapter.http.PostController.list(tag: Option[String])
+GET     /api/posts/:slug                portfolio.post.adapter.http.PostController.get(slug: String)
+GET     /api/admin/posts                portfolio.post.adapter.http.PostController.adminList
+POST    /api/admin/posts                portfolio.post.adapter.http.PostController.create
+PUT     /api/admin/posts/:id            portfolio.post.adapter.http.PostController.update(id: Long)
+DELETE  /api/admin/posts/:id            portfolio.post.adapter.http.PostController.delete(id: Long)
+
+# ---- mailbox module
+POST    /api/mailbox                    portfolio.mailbox.adapter.http.MailboxController.send
+GET     /api/admin/mailbox              portfolio.mailbox.adapter.http.MailboxController.inbox(status: Option[String])
+PUT     /api/admin/mailbox/:id          portfolio.mailbox.adapter.http.MailboxController.mark(id: Long)
+DELETE  /api/admin/mailbox/:id          portfolio.mailbox.adapter.http.MailboxController.delete(id: Long)
+
+# ---- media module
+GET     /api/media/:slug                portfolio.media.adapter.http.MediaController.get(slug: String)
+POST    /api/admin/media                portfolio.media.adapter.http.MediaController.upload
+
+# ---- chatbot module
+POST    /api/chat                       portfolio.chatbot.adapter.http.ChatController.ask
+GET     /api/chat/:sessionId            portfolio.chatbot.adapter.http.ChatController.history(sessionId: String)
+GET     /api/chatbot/status             portfolio.chatbot.adapter.http.ChatController.status
+POST    /api/admin/chatbot/reindex      portfolio.chatbot.adapter.http.ChatController.reindex

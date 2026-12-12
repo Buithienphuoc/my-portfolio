@@ -20,6 +20,9 @@ import portfolio.chatbot.adapter.langchain.{OllamaEmbedder, OllamaLanguageModel}
 import portfolio.chatbot.adapter.persistence.{PgChatHistory, PgKnowledgeStore}
 import portfolio.chatbot.application.*
 import portfolio.chatbot.application.graph.AssistantGraph
+import portfolio.hobby.adapter.http.HobbyController
+import portfolio.hobby.adapter.persistence.PgHobbyRepository
+import portfolio.hobby.application.HobbyService
 import portfolio.mailbox.adapter.http.MailboxController
 import portfolio.mailbox.adapter.persistence.PgMessageRepository
 import portfolio.mailbox.application.MailboxService
@@ -73,6 +76,7 @@ final class AppComponents(context: Context)
   val profile  = ProfileService(PgProfileRepository(db))
   val pages    = PageService(PgPageRepository(db))
   val projects = ProjectService(PgProjectRepository(db))
+  val hobbies  = HobbyService(PgHobbyRepository(db))
   val mailbox  = MailboxService(PgMessageRepository(db), cfg.get[Int]("mailbox.max-per-hour"))
   private val postService = PostService(PgPostRepository(db))
 
@@ -86,7 +90,7 @@ final class AppComponents(context: Context)
     .map(m => OllamaEmbedder(ollamaUrl, m, Duration.ofSeconds(60)))
 
   private val knowledgeStore = PgKnowledgeStore(db)
-  private val knowledgeSource = SiteKnowledgeSource(profile, pages, projects, postService)
+  private val knowledgeSource = SiteKnowledgeSource(profile, pages, projects, postService, hobbies)
   private val retriever = Retriever(knowledgeStore, embedder)
   private val ownerName = () => profile.resume().toOption.map(_.profile.fullName).getOrElse("the site owner")
   val assistant = AssistantService(AssistantGraph(llm, retriever, ownerName), PgChatHistory(db),
@@ -128,6 +132,7 @@ final class AppComponents(context: Context)
     ProjectController(controllerComponents, projects),
     PostController(controllerComponents, posts, admin),
     MailboxController(controllerComponents, mailbox, admin),
+    HobbyController(controllerComponents, hobbies),
     MediaController(controllerComponents, media, admin),
     ChatController(controllerComponents, assistant, assistant, admin, chatLimiter, blocking)
   )

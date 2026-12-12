@@ -48,6 +48,7 @@ Tests: `cd backend && sbt test` (core validation, mailbox rules, and the real La
 - **Home** – avatar, introduction (RMIT Master of AI, Bachelor of IT), experience, education, skills, leadership, featured projects, latest posts. All from the database.
 - **Projects** – the 8 GitHub repositories with a summary written after reading each one's code; detail page per project.
 - **Logs** – blog posts written in Markdown.
+- **Hobbies** – astronomy & astrophysics, and an introduction to *Five Equations That Changed the World* (Michael Guillen) with its five equations.
 - **Mailbox** – visitors leave a message with their email and Facebook link (validated, rate-limited, honeypot spam filter).
 - **Admin** (`/admin`) – sign in with `ADMIN_TOKEN` to read and triage messages, write posts, and rebuild the assistant's knowledge base.
 - **AI assistant** – the round button in the corner on every page.
@@ -65,6 +66,7 @@ backend/
 │   ├── projects/       GitHub projects, highlights, tags
 │   ├── post/           blog posts (admin CRUD)
 │   ├── mailbox/        visitor messages (admin triage)
+│   ├── hobby/          hobbies and the books behind them
 │   └── chatbot/        AI assistant (LangGraph4j + LangChain4j + Ollama)
 └── bootstrap/          Play app: routes, composition root (AppLoader), seeding, KnowledgeSource adapter
 ```
@@ -118,6 +120,7 @@ Database design: [docs/database.md](docs/database.md).
 | GET | `/api/profile` | profile + CV |
 | GET | `/api/projects?category=&tag=`, `/api/projects/:slug` | projects |
 | GET | `/api/posts?tag=`, `/api/posts/:slug` | published posts |
+| GET | `/api/hobbies`, `/api/books/:slug` | hobbies and books |
 | POST | `/api/mailbox` | leave a message |
 | POST | `/api/chat` `{ message, sessionId? }` | ask the assistant |
 | GET | `/api/chat/:sessionId`, `/api/chatbot/status` | history, model status |

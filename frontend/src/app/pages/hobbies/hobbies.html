@@ -1,0 +1,79 @@
+<div class="container page">
+  @if (page(); as p) {
+    <header class="head">
+      <div class="intro rise">
+        <div class="mono accent">// OFF-GRID PROCESSES</div>
+        <h1>{{ p.title }}</h1>
+        <p class="sub mono">{{ p.subtitle }}</p>
+        <div class="prose lead" [innerHTML]="p.bodyMd | markdown"></div>
+      </div>
+      <!-- a small orbital system drawn with CSS -->
+      <div class="orrery rise" style="animation-delay:.15s" aria-hidden="true">
+        <div class="sun"></div>
+        <div class="orbit o1"><span class="planet p1"></span></div>
+        <div class="orbit o2"><span class="planet p2"></span></div>
+        <div class="orbit o3"><span class="planet p3"></span></div>
+      </div>
+    </header>
+  }
+
+  @if (hobbies(); as list) {
+    @for (h of list; track h.slug; let hi = $index) {
+      <section class="section">
+        <div class="section-title"><span class="index">0{{ hi + 1 }}</span><h2>{{ h.name }}</h2></div>
+        <div class="panel hobby">
+          <p class="tagline mono">{{ h.tagline }}</p>
+          <div class="prose" [innerHTML]="h.bodyMd | markdown"></div>
+        </div>
+
+        @for (b of h.books; track b.slug) {
+          <article class="book" [id]="b.slug">
+            <div class="section-title"><span class="index">READ</span><h2>On my bookshelf</h2></div>
+            <div class="book-grid">
+              <div class="cover rise" aria-hidden="true">
+                <div class="cover-inner">
+                  <span class="cover-num">5</span>
+                  <span class="cover-title">{{ b.title }}</span>
+                  <span class="cover-author">{{ b.author }}</span>
+                </div>
+              </div>
+              <div class="book-info">
+                <h3 class="book-title">{{ b.title }}</h3>
+                @if (b.subtitle) { <p class="book-sub">{{ b.subtitle }}</p> }
+                <div class="meta">
+                  <span class="tag orange">{{ b.author }}</span>
+                  @if (b.publishedYear) { <span class="tag">{{ b.publishedYear }}</span> }
+                  @if (b.localTitle) { <span class="tag">Read as: {{ b.localTitle }}</span> }
+                </div>
+                <div class="prose" [innerHTML]="b.summaryMd | markdown"></div>
+              </div>
+            </div>
+
+            @if (b.highlights.length) {
+              <h3 class="eq-heading mono">The {{ b.highlights.length }} equations</h3>
+              <div class="equations">
+                @for (e of b.highlights; track e.label; let i = $index) {
+                  <div class="panel eq rise" [style.animation-delay.ms]="i * 90">
+                    <div class="eq-top mono"><span class="accent">0{{ i + 1 }}</span><span class="muted">{{ e.person }}</span></div>
+                    @if (e.formula) { <div class="formula">{{ e.formula }}</div> }
+                    <h4>{{ e.label }}</h4>
+                    <div class="prose small" [innerHTML]="e.detailMd | markdown"></div>
+                  </div>
+                }
+              </div>
+            }
+
+            @if (b.takeawayMd) {
+              <div class="panel orange takeaway">
+                <h3 class="accent">What I took away</h3>
+                <div class="prose" [innerHTML]="b.takeawayMd | markdown"></div>
+              </div>
+            }
+          </article>
+        }
+      </section>
+    }
+  } @else {
+    <div class="loader">Scanning the sky</div>
+  }
+</div>

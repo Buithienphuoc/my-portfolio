@@ -12,6 +12,7 @@ const SUGGESTIONS = [
   'What did Phuoc research in his thesis?',
   'Phước có kinh nghiệm gì với Spring Boot?',
   'Which projects use LangGraph?',
+  'What book about equations did Phuoc read?',
 ];
 
 /** Floating AI assistant. Answers come from the backend's LangGraph + Ollama RAG pipeline. */

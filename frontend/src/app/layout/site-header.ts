@@ -7,7 +7,7 @@ import { NavItem } from '../core/models';
 
 const FALLBACK: NavItem[] = [
   { slug: 'home', label: 'Home' }, { slug: 'projects', label: 'Projects' },
-  { slug: 'posts', label: 'Logs' }, { slug: 'mailbox', label: 'Mailbox' },
+  { slug: 'posts', label: 'Logs' }, { slug: 'hobbies', label: 'Hobbies' }, { slug: 'mailbox', label: 'Mailbox' },
 ];
 
 @Component({

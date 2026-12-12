@@ -3,6 +3,7 @@ package portfolio.bootstrap
 import portfolio.chatbot.application.KnowledgeSource
 import portfolio.chatbot.domain.KnowledgeDocument
 import portfolio.core.Markdown
+import portfolio.hobby.application.HobbyUseCases
 import portfolio.page.application.PageUseCases
 import portfolio.post.application.PostUseCases
 import portfolio.profile.application.ProfileUseCases
@@ -12,7 +13,8 @@ import portfolio.projects.application.ProjectUseCases
  * Adapter for the chatbot's `KnowledgeSource` port: translates every other module's content into
  * knowledge documents. This is the only code that knows both the chatbot and the content modules.
  */
-final class SiteKnowledgeSource(profile: ProfileUseCases, pages: PageUseCases, projects: ProjectUseCases, posts: PostUseCases)
+final class SiteKnowledgeSource(profile: ProfileUseCases, pages: PageUseCases, projects: ProjectUseCases, posts: PostUseCases,
+                                hobbies: HobbyUseCases)
     extends KnowledgeSource:
 
   private def plain(md: String) = Markdown.toPlainText(md)
@@ -65,4 +67,19 @@ final class SiteKnowledgeSource(profile: ProfileUseCases, pages: PageUseCases, p
       KnowledgeDocument("page", pg.slug, s"Page: ${pg.title}", Some(if pg.slug == "home" then "/" else s"/${pg.slug}"),
         (pg.subtitle.toList :+ plain(pg.bodyMd)).mkString("\n\n"))
     }
-    resumeDocs ::: projectDocs ::: postDocs ::: pageDocs
+    val hobbyDocs = hobbies.all().flatMap { h =>
+      val hobbyDoc = KnowledgeDocument("hobby", h.slug, s"Hobby: ${h.name}", Some("/hobbies"),
+        s"One of Phuoc's hobbies is ${h.name}: ${h.tagline}\n\n${plain(h.bodyMd)}")
+      val bookDocs = h.books.map { b =>
+        val eqs = b.highlights.zipWithIndex.map { case (x, i) =>
+          s"${i + 1}. ${x.label}${x.formula.fold("")(f => s" ($f)")}${x.person.fold("")(p => s", by $p")}: ${plain(x.detailMd)}"
+        }.mkString("\n")
+        KnowledgeDocument("book", b.slug, s"Book Phuoc read: ${b.title}", Some(s"/hobbies#${b.slug}"),
+          s"Phuoc has read the book \"${b.title}\"${b.subtitle.fold("")(st => s" ($st)")} by ${b.author}" +
+            b.publishedYear.fold("")(y => s", published in $y") + b.localTitle.fold("")(t => s"; he read it as \"$t\"") + ".\n\n" +
+            plain(b.summaryMd) + (if eqs.nonEmpty then s"\n\nThe equations / key ideas:\n$eqs" else "") +
+            (if b.takeawayMd.nonEmpty then s"\n\nPhuoc's takeaway: ${plain(b.takeawayMd)}" else ""))
+      }
+      hobbyDoc :: bookDocs
+    }
+    resumeDocs ::: projectDocs ::: postDocs ::: pageDocs ::: hobbyDocs

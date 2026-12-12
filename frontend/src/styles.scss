@@ -4,19 +4,19 @@
    ============================================================================================= */
 
 :root {
-  --void: #02070b;
+  --void: #010306;
   --void-2: #061219;
   --panel: rgba(6, 22, 30, 0.72);
-  --cyan: #2ef2ff;
-  --cyan-soft: #8ff7ff;
-  --cyan-dim: rgba(46, 242, 255, 0.35);
-  --cyan-faint: rgba(46, 242, 255, 0.12);
+  --cyan: #2f7dff;
+  --cyan-soft: #9cc2ff;
+  --cyan-dim: rgba(47, 125, 255, 0.45);
+  --cyan-faint: rgba(47, 125, 255, 0.2);
   --orange: #ff9a2e;
   --orange-dim: rgba(255, 154, 46, 0.4);
-  --text: #d8f6ff;
-  --muted: #7fa9b6;
+  --text: #e8eef7;
+  --muted: #93a4bc;
   --danger: #ff4f5e;
-  --glow: 0 0 6px rgba(46, 242, 255, 0.8), 0 0 18px rgba(46, 242, 255, 0.35);
+  --glow: 0 0 6px rgba(47, 125, 255, 0.7), 0 0 16px rgba(47, 125, 255, 0.3);
   --glow-orange: 0 0 6px rgba(255, 154, 46, 0.85), 0 0 18px rgba(255, 154, 46, 0.35);
   --font-display: 'Orbitron', 'Exo 2', sans-serif;
   --font-body: 'Exo 2', 'Segoe UI', sans-serif;
@@ -32,7 +32,7 @@ body {
   background: var(--void);
   color: var(--text);
   font-family: var(--font-body);
-  font-weight: 300;
+  font-weight: 400;
   font-size: 17px;
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
@@ -64,11 +64,11 @@ h3 { font-size: 1.05rem; }
 /* ---- panels: cut corners + light edge ----------------------------------------------------- */
 .panel {
   position: relative;
-  background: linear-gradient(160deg, rgba(10, 34, 44, .85), rgba(3, 12, 17, .9));
+  background: linear-gradient(160deg, rgba(8, 16, 34, .94), rgba(2, 6, 14, .96));
   border: 1px solid var(--cyan-dim);
   clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
   padding: 1.5rem 1.6rem;
-  box-shadow: inset 0 0 30px rgba(46, 242, 255, .05);
+  box-shadow: inset 0 0 30px rgba(47, 125, 255, .05);
   &::before {
     content: ''; position: absolute; top: 0; left: var(--cut); right: 30%; height: 2px;
     background: linear-gradient(90deg, var(--cyan), transparent); box-shadow: var(--glow);
@@ -96,7 +96,7 @@ h3 { font-size: 1.05rem; }
 .tags { display: flex; flex-wrap: wrap; gap: .45rem; }
 .tag {
   font-family: var(--font-mono); font-size: .74rem; letter-spacing: .06em; text-transform: uppercase;
-  color: var(--cyan-soft); border: 1px solid var(--cyan-faint); background: rgba(46, 242, 255, .05);
+  color: var(--cyan-soft); border: 1px solid var(--cyan-faint); background: rgba(47, 125, 255, .05);
   padding: .15rem .55rem;
   &.orange { color: var(--orange); border-color: var(--orange-dim); background: rgba(255, 154, 46, .06); }
 }

@@ -78,7 +78,7 @@ const SUGGESTIONS = [
       box-shadow: var(--glow);
     }
     .ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--cyan);
-      background: conic-gradient(from 0deg, transparent 0 70%, rgba(46,242,255,.7) 85%, transparent 100%); animation: spin 3s linear infinite; }
+      background: conic-gradient(from 0deg, transparent 0 70%, rgba(47,125,255,.7) 85%, transparent 100%); animation: spin 3s linear infinite; }
     .core { position: absolute; inset: 9px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--orange);
       background: var(--void); color: var(--orange); font-family: var(--font-display); font-weight: 900; letter-spacing: .1em; box-shadow: var(--glow-orange); }
     @keyframes spin { to { transform: rotate(360deg); } }
@@ -86,7 +86,7 @@ const SUGGESTIONS = [
     .window {
       position: absolute; right: 0; bottom: 80px; width: min(410px, calc(100vw - 2rem)); height: min(600px, calc(100vh - 140px));
       display: flex; flex-direction: column; background: rgba(2, 10, 14, .97); border: 1px solid var(--cyan-dim);
-      box-shadow: 0 0 40px rgba(46, 242, 255, .18);
+      box-shadow: 0 0 40px rgba(47, 125, 255, .18);
       clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
       animation: rise .3s ease-out both;
     }
@@ -97,7 +97,7 @@ const SUGGESTIONS = [
     .log { flex: 1; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: .9rem; }
     .msg { display: flex; flex-direction: column; max-width: 92%; }
     .msg.user { align-self: flex-end; align-items: flex-end; }
-    .bubble { padding: .65rem .85rem; font-size: .93rem; line-height: 1.55; border: 1px solid var(--cyan-faint); background: rgba(46, 242, 255, .05); }
+    .bubble { padding: .65rem .85rem; font-size: .93rem; line-height: 1.55; border: 1px solid var(--cyan-faint); background: rgba(47, 125, 255, .05); }
     .bubble :is(p, ul) { margin: 0 0 .5em; } .bubble :is(p, ul):last-child { margin-bottom: 0; }
     .user .bubble { border-color: var(--orange-dim); background: rgba(255, 154, 46, .08); }
     .bubble.error { border-color: var(--danger); }

@@ -1,0 +1,154 @@
+/* =============================================================================================
+   GRID theme – an original neon "digital frontier" look: black void, cyan light lines,
+   orange accents, Orbitron display type. Inspired by 80s/2010s sci-fi, not a copy of any film asset.
+   ============================================================================================= */
+
+:root {
+  --void: #010306;
+  --void-2: #061219;
+  --panel: rgba(6, 22, 30, 0.72);
+  --cyan: #2f7dff;
+  --cyan-soft: #9cc2ff;
+  --cyan-dim: rgba(47, 125, 255, 0.45);
+  --cyan-faint: rgba(47, 125, 255, 0.2);
+  --orange: #ff9a2e;
+  --orange-dim: rgba(255, 154, 46, 0.4);
+  --text: #e8eef7;
+  --muted: #93a4bc;
+  --danger: #ff4f5e;
+  --glow: 0 0 6px rgba(47, 125, 255, 0.7), 0 0 16px rgba(47, 125, 255, 0.3);
+  --glow-orange: 0 0 6px rgba(255, 154, 46, 0.85), 0 0 18px rgba(255, 154, 46, 0.35);
+  --font-display: 'Orbitron', 'Exo 2', sans-serif;
+  --font-body: 'Exo 2', 'Segoe UI', sans-serif;
+  --font-mono: 'Share Tech Mono', ui-monospace, monospace;
+  --cut: 14px;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--void);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--cyan); color: var(--void); }
+a { color: var(--cyan); text-decoration: none; transition: color .2s, text-shadow .2s; }
+a:hover { color: #fff; text-shadow: var(--glow); }
+img { max-width: 100%; }
+
+h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; letter-spacing: .08em; line-height: 1.25; margin: 0 0 .6em; }
+h1 { font-size: clamp(2rem, 5vw, 3.6rem); text-transform: uppercase; }
+h2 { font-size: clamp(1.3rem, 2.6vw, 1.9rem); text-transform: uppercase; color: var(--cyan); text-shadow: var(--glow); }
+h3 { font-size: 1.05rem; }
+.mono { font-family: var(--font-mono); letter-spacing: .06em; }
+.muted { color: var(--muted); }
+.accent { color: var(--orange); text-shadow: var(--glow-orange); }
+
+/* ---- layout ----------------------------------------------------------------------------- */
+.container { width: min(1180px, 100% - 2.5rem); margin-inline: auto; }
+.page { padding: 7.5rem 0 5rem; position: relative; z-index: 1; }
+.section { margin-top: 4.5rem; }
+
+.section-title {
+  display: flex; align-items: center; gap: 1rem; margin-bottom: 1.6rem;
+  &::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--cyan-dim), transparent); }
+  .index { font-family: var(--font-mono); color: var(--orange); font-size: .9rem; letter-spacing: .2em; }
+}
+
+/* ---- panels: cut corners + light edge ----------------------------------------------------- */
+.panel {
+  position: relative;
+  background: linear-gradient(160deg, rgba(8, 16, 34, .94), rgba(2, 6, 14, .96));
+  border: 1px solid var(--cyan-dim);
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+  padding: 1.5rem 1.6rem;
+  box-shadow: inset 0 0 30px rgba(47, 125, 255, .05);
+  &::before {
+    content: ''; position: absolute; top: 0; left: var(--cut); right: 30%; height: 2px;
+    background: linear-gradient(90deg, var(--cyan), transparent); box-shadow: var(--glow);
+  }
+  &.orange { border-color: var(--orange-dim); &::before { background: linear-gradient(90deg, var(--orange), transparent); box-shadow: var(--glow-orange); } }
+}
+
+/* ---- buttons -------------------------------------------------------------------------------- */
+.btn {
+  --c: var(--cyan);
+  display: inline-flex; align-items: center; gap: .55rem;
+  font-family: var(--font-display); font-size: .78rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase;
+  color: var(--c); background: transparent; border: 1px solid var(--c);
+  padding: .85rem 1.4rem; cursor: pointer;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  transition: background .2s, color .2s, box-shadow .2s;
+  &:hover:not(:disabled) { background: var(--c); color: var(--void); text-shadow: none; box-shadow: var(--glow); }
+  &:disabled { opacity: .45; cursor: not-allowed; }
+  &.orange { --c: var(--orange); }
+  &.small { padding: .5rem .9rem; font-size: .68rem; }
+  &.ghost { border-color: transparent; }
+}
+
+/* ---- tags ----------------------------------------------------------------------------------- */
+.tags { display: flex; flex-wrap: wrap; gap: .45rem; }
+.tag {
+  font-family: var(--font-mono); font-size: .74rem; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--cyan-soft); border: 1px solid var(--cyan-faint); background: rgba(47, 125, 255, .05);
+  padding: .15rem .55rem;
+  &.orange { color: var(--orange); border-color: var(--orange-dim); background: rgba(255, 154, 46, .06); }
+}
+
+/* ---- forms ---------------------------------------------------------------------------------- */
+.field { display: flex; flex-direction: column; gap: .35rem; margin-bottom: 1.1rem; }
+.field label { font-family: var(--font-mono); font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.field .error { color: var(--danger); font-size: .85rem; font-family: var(--font-mono); }
+input, textarea, select {
+  font: inherit; color: var(--text); background: rgba(2, 10, 14, .85);
+  border: 1px solid var(--cyan-faint); border-bottom: 2px solid var(--cyan-dim);
+  padding: .75rem .9rem; outline: none; transition: border-color .2s, box-shadow .2s; width: 100%;
+  &:focus { border-color: var(--cyan); box-shadow: 0 6px 18px -10px var(--cyan); }
+  &.invalid { border-bottom-color: var(--danger); }
+}
+textarea { resize: vertical; min-height: 9rem; }
+
+/* ---- markdown content ---------------------------------------------------------------------- */
+.prose {
+  text-shadow: 0 0 5px #000, 0 0 2px #000;
+  p { margin: 0 0 1em; }
+  ul { padding-left: 1.2rem; margin: 0 0 1em; }
+  li { margin-bottom: .35em; }
+  li::marker { color: var(--orange); }
+  strong { color: #fff; font-weight: 600; }
+  code { font-family: var(--font-mono); color: var(--orange); background: rgba(255, 154, 46, .08); padding: 0 .3em; }
+  h2 { font-size: 1.3rem; margin-top: 1.6em; }
+  h3 { color: var(--cyan-soft); margin-top: 1.4em; }
+  a { border-bottom: 1px dashed var(--cyan-dim); }
+}
+
+/* ---- light-cycle trail divider -------------------------------------------------------------- */
+.trail {
+  position: relative; height: 2px; margin: 3rem 0; background: var(--cyan-faint); overflow: hidden;
+  &::after {
+    content: ''; position: absolute; top: 0; left: -30%; width: 30%; height: 100%;
+    background: linear-gradient(90deg, transparent, var(--orange)); box-shadow: var(--glow-orange);
+    animation: trail 4.5s linear infinite;
+  }
+}
+@keyframes trail { to { left: 100%; } }
+
+/* ---- reveal on load -------------------------------------------------------------------------- */
+.rise { animation: rise .7s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+
+.loader {
+  font-family: var(--font-mono); color: var(--cyan); letter-spacing: .3em; text-transform: uppercase; padding: 3rem 0;
+  &::after { content: '▮'; animation: blink 1s steps(1) infinite; margin-left: .3em; }
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

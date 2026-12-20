@@ -112,6 +112,20 @@ Database design: [docs/database.md](docs/database.md).
 | `OLLAMA_CHAT_MODEL` | `qwen2.5:3b` | any Ollama chat model |
 | `OLLAMA_EMBEDDING_MODEL` | `nomic-embed-text` | empty = full-text search only |
 
+## Deploy to Azure
+
+The site runs on Azure Container Apps next to the Service Scheduler ([Keyloop-challenge-case-A](https://github.com/Buithienphuoc/Keyloop-challenge-case-A)): same resource group, Container Apps environment, container registry and PostgreSQL server (its own `portfolio` database). Each app gets its own `https://<app>.<environment>.azurecontainerapps.io` address, so nothing competes for a port.
+
+1. In Azure Cloud Shell (Bash), after the Keyloop set-up has run once:
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/Buithienphuoc/my-portfolio/main/deploy/azure/setup.sh -o setup-portfolio.sh
+   bash setup-portfolio.sh                    # add WITH_OLLAMA=true for the model-backed chatbot (costs more)
+   ```
+2. Save the five values it prints as repository **variables** (Settings → Secrets and variables → Actions → Variables).
+3. Push to `main` or re-run the CI/CD workflow: [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml) tests, builds both images, pushes them to the registry and rolls out `portfolio-api` then `portfolio-web`.
+
+Without Ollama the assistant still answers with the best matching passages from the site.
+
 ## REST API
 
 | Method | Path | |

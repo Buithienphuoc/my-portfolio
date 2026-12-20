@@ -5,10 +5,9 @@
 #   push to main:                the images are pushed to Azure Container Registry and rolled out to
 #                                Azure Container Apps (portfolio-api, portfolio-web), then smoke-tested
 #
-# The deploy runs only once deploy/azure/setup.sh has been run and its outputs saved as repository
-# variables (Settings → Secrets and variables → Actions → Variables):
-#   AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, AZURE_RESOURCE_GROUP, AZURE_ACR
-# GitHub signs in to Azure with OpenID Connect, so no password is stored anywhere.
+# The Azure values below were printed by deploy/azure/setup.sh. They are identifiers, not secrets:
+# GitHub signs in to Azure with OpenID Connect, so no password is stored anywhere. A repository
+# variable of the same name (Settings → Secrets and variables → Actions → Variables) overrides each.
 name: CI/CD
 
 on:
@@ -23,6 +22,13 @@ concurrency:
 
 permissions:
   contents: read
+
+env:
+  AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID || 'd5dab466-a65a-4cad-9e30-f0d5de16ae80' }}
+  AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID || 'd1323671-cdbe-4417-b4d4-bdb24b51316b' }}
+  AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID || '7decbe5b-4b94-4583-8443-fb5640d1aeaf' }}
+  AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP || 'rg-service-scheduler' }}
+  AZURE_ACR: ${{ vars.AZURE_ACR || 'scheduler530a98' }}
 
 jobs:
   backend:
@@ -65,7 +71,7 @@ jobs:
       contents: read
       id-token: write # OpenID Connect sign-in to Azure
     env:
-      DEPLOY: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.AZURE_CLIENT_ID != '' }}
+      DEPLOY: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     outputs:
       registry: ${{ steps.registry.outputs.server }}
     steps:
@@ -100,14 +106,14 @@ jobs:
         if: env.DEPLOY == 'true'
         uses: azure/login@v2
         with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
       - name: Push the images to Azure Container Registry
         id: registry
         if: env.DEPLOY == 'true'
         run: |
-          acr="${{ vars.AZURE_ACR }}"
+          acr="$AZURE_ACR"
           az acr login --name "$acr"
           server=$(az acr show -n "$acr" --query loginServer -o tsv)
           for app in api web; do
@@ -120,7 +126,7 @@ jobs:
     name: Deploy to Azure Container Apps
     runs-on: ubuntu-latest
     needs: images
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.AZURE_CLIENT_ID != ''
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     environment:
       name: production
       url: ${{ steps.rollout.outputs.url }}
@@ -133,9 +139,9 @@ jobs:
     steps:
       - uses: azure/login@v2
         with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
       - name: Roll out the new images
         id: rollout
         run: |

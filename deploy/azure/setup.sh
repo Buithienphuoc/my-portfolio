@@ -77,48 +77,49 @@ DATABASE_URL=$(sed -E 's#/scheduler(_prod)?(\?|$)#/portfolio\2#' <<< "$SCHEDULER
 
 if [ "$WITH_OLLAMA" = true ]; then
   step "Chatbot model app portfolio-ollama (internal, $OLLAMA_MIN_REPLICAS-1 replicas)"
-  # Written as YAML because the start-up command needs "sh -c", whose "-c" the az CLI would read
-  # as one of its own options. No volume: the models are pulled again whenever a replica starts
-  # (a minute or two); until then the assistant answers with matching passages.
+  # Sent straight to the Azure Resource Manager API: the start-up command needs "sh -c", whose "-c"
+  # the az containerapp flags would read as an option of their own, and its --yaml path rejects
+  # this spec with a 400. No volume: the models are pulled again whenever a replica starts (a
+  # minute or two); until then the assistant answers with matching passages.
   ENV_ID=$(az containerapp env show -g "$RG" -n "$CAE" --query id -o tsv)
-  OLLAMA_YAML=$(mktemp --suffix .yaml)
-  cat > "$OLLAMA_YAML" <<YAML
-location: $LOCATION
-properties:
-  managedEnvironmentId: $ENV_ID
-  configuration:
-    ingress:
-      external: false
-      targetPort: 11434
-      transport: auto
-  template:
-    containers:
-      - name: ollama
-        image: docker.io/ollama/ollama:latest
-        command: ["/bin/sh", "-c"]
-        args:
-          - "ollama serve & until ollama list >/dev/null 2>&1; do sleep 1; done; ollama pull $OLLAMA_CHAT_MODEL; ollama pull $OLLAMA_EMBEDDING_MODEL; wait"
-        env:
-          - name: OLLAMA_KEEP_ALIVE
-            value: "24h"
-        resources:
-          cpu: 2.0
-          memory: 4Gi
-    scale:
-      minReplicas: $OLLAMA_MIN_REPLICAS
-      maxReplicas: 1
-      rules:
-        - name: http-load
-          http:
-            metadata:
-              concurrentRequests: "10"
-YAML
-  if exists az containerapp show -g "$RG" -n portfolio-ollama; then
-    az containerapp update -g "$RG" -n portfolio-ollama --yaml "$OLLAMA_YAML" -o none
-  else
-    az containerapp create -g "$RG" -n portfolio-ollama --yaml "$OLLAMA_YAML" -o none
-  fi
-  rm -f "$OLLAMA_YAML"
+  APP_ID="$(az group show -n "$RG" --query id -o tsv)/providers/Microsoft.App/containerApps/portfolio-ollama"
+  OLLAMA_JSON=$(mktemp --suffix .json)
+  cat > "$OLLAMA_JSON" <<JSON
+{
+  "location": "$LOCATION",
+  "properties": {
+    "managedEnvironmentId": "$ENV_ID",
+    "configuration": {
+      "ingress": { "external": false, "targetPort": 11434, "transport": "auto" }
+    },
+    "template": {
+      "containers": [{
+        "name": "ollama",
+        "image": "docker.io/ollama/ollama:latest",
+        "command": ["/bin/sh", "-c"],
+        "args": ["ollama serve & until ollama list >/dev/null 2>&1; do sleep 1; done; ollama pull $OLLAMA_CHAT_MODEL; ollama pull $OLLAMA_EMBEDDING_MODEL; wait"],
+        "env": [{ "name": "OLLAMA_KEEP_ALIVE", "value": "24h" }],
+        "resources": { "cpu": 2.0, "memory": "4Gi" }
+      }],
+      "scale": {
+        "minReplicas": $OLLAMA_MIN_REPLICAS,
+        "maxReplicas": 1,
+        "rules": [{ "name": "http-load", "http": { "metadata": { "concurrentRequests": "10" } } }]
+      }
+    }
+  }
+}
+JSON
+  az rest --method put --url "https://management.azure.com${APP_ID}?api-version=2024-03-01" \
+    --body "@$OLLAMA_JSON" --headers Content-Type=application/json -o none
+  rm -f "$OLLAMA_JSON"
+  # Wait until Azure has finished creating it, so the API's next revision can reach it by name.
+  for _ in $(seq 1 60); do
+    state=$(az containerapp show -g "$RG" -n portfolio-ollama --query properties.provisioningState -o tsv 2>/dev/null || true)
+    [ "$state" = Succeeded ] && break
+    [ "$state" = Failed ] && fail "portfolio-ollama failed to provision."
+    sleep 5
+  done
   OLLAMA_ENV=(OLLAMA_BASE_URL=http://portfolio-ollama "OLLAMA_CHAT_MODEL=$OLLAMA_CHAT_MODEL" "OLLAMA_EMBEDDING_MODEL=$OLLAMA_EMBEDDING_MODEL")
 else
   # Nothing listens there, so the assistant and the search fail over at once (matching passages,

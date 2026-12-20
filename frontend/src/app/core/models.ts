@@ -50,3 +50,10 @@ export interface IndexReport { documents: number; chunks: number; embedded: numb
 
 /** Error body returned by the API: field errors for 400, a message otherwise. */
 export interface ApiError { error: string; message?: string; fields?: Record<string, string>; retryAfterSeconds?: number; }
+
+export interface BookHighlight { label: string; formula?: string; person?: string; detailMd: string; }
+export interface Book {
+  slug: string; title: string; subtitle?: string; author: string; publishedYear?: number; localTitle?: string;
+  summaryMd: string; takeawayMd: string; highlights: BookHighlight[];
+}
+export interface Hobby { slug: string; name: string; icon: string; tagline: string; bodyMd: string; books: Book[]; }

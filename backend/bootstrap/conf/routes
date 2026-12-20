@@ -28,6 +28,10 @@ GET     /api/admin/mailbox              portfolio.mailbox.adapter.http.MailboxCo
 PUT     /api/admin/mailbox/:id          portfolio.mailbox.adapter.http.MailboxController.mark(id: Long)
 DELETE  /api/admin/mailbox/:id          portfolio.mailbox.adapter.http.MailboxController.delete(id: Long)
 
+# ---- hobby module
+GET     /api/hobbies                    portfolio.hobby.adapter.http.HobbyController.list
+GET     /api/books/:slug                portfolio.hobby.adapter.http.HobbyController.book(slug: String)
+
 # ---- media module
 GET     /api/media/:slug                portfolio.media.adapter.http.MediaController.get(slug: String)
 POST    /api/admin/media                portfolio.media.adapter.http.MediaController.upload

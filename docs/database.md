@@ -1,7 +1,7 @@
 # Database design
 
 PostgreSQL, migrated by Flyway at start-up. Each module owns its tables and ships its own scripts under
-`src/main/resources/db/migration/<module>/`; versions are ordered globally:
+`src/main/resources/db/migration/<module>/`; versions are ordered globally. New migrations must use a version above the highest one already released (currently 3.2), or Flyway refuses to start on an existing database:
 
 | Version | Module | Tables |
 | --- | --- | --- |
@@ -13,6 +13,8 @@ PostgreSQL, migrated by Flyway at start-up. Each module owns its tables and ship
 | V1_5 / V2_5 | post | `post`, `post_tag` + 2 articles |
 | V1_6 | mailbox | `guest_message` |
 | V1_7 | chatbot | `chat_session`, `chat_message`, `knowledge_chunk` |
+| V3_0 / V3_1 | hobby | `hobby`, `book`, `book_highlight` + astronomy and *Five Equations That Changed the World* |
+| V3_2 | page | `hobbies` route |
 
 Cross-module references use stable slugs instead of foreign keys (`profile.avatar_slug`, `post.cover_slug` → `media_asset.slug`), so a module's tables can move without breaking another module's constraints. Inside a module, real foreign keys with `ON DELETE CASCADE` keep data consistent.
 
@@ -171,6 +173,34 @@ erDiagram
   tag ||--o{ project_tag : ""
   post ||--o{ post_tag : tagged
   tag ||--o{ post_tag : ""
+  hobby {
+    bigint id PK
+    varchar slug UK
+    varchar name
+    varchar tagline
+    text body_md
+  }
+  book {
+    bigint id PK
+    varchar slug UK
+    bigint hobby_id FK
+    varchar title
+    varchar author
+    smallint published_year
+    varchar local_title
+    text summary_md
+    text takeaway_md
+  }
+  book_highlight {
+    bigint id PK
+    bigint book_id FK
+    varchar label
+    varchar formula
+    varchar person
+    text detail_md
+  }
+  hobby ||--o{ book : inspires
+  book ||--o{ book_highlight : has
   chat_session ||--o{ chat_message : contains
   media_asset |o..o{ profile : "avatar_slug"
   media_asset |o..o{ post : "cover_slug"

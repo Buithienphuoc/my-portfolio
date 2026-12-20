@@ -1,7 +1,7 @@
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import {
-  ChatAnswer, ChatTurn, GuestMessage, IndexReport, KnowledgeStatus, NavItem, NewMessage, Page, Post, PostDraft,
+  ChatAnswer, ChatTurn, Hobby, GuestMessage, IndexReport, KnowledgeStatus, NavItem, NewMessage, Page, Post, PostDraft,
   Project, ProjectList, Resume, MessageStatus,
 } from './models';
 
@@ -35,6 +35,8 @@ export class ApiService {
 
   posts(tag?: string) { return this.http.get<Post[]>(`${this.base}/posts`, { params: tag ? { tag } : {} }); }
   post(slug: string) { return this.http.get<Post>(`${this.base}/posts/${slug}`); }
+
+  hobbies() { return this.http.get<Hobby[]>(`${this.base}/hobbies`); }
 
   sendMessage(m: NewMessage) { return this.http.post<{ id: number; message: string }>(`${this.base}/mailbox`, m); }
 

@@ -10,12 +10,12 @@
 #   - database "portfolio" on the existing PostgreSQL server
 #   - portfolio-api  internal only, the Play backend (port 9000), 1 replica
 #   - portfolio-web  public HTTPS, nginx serving the Angular site and forwarding /api to portfolio-api
-#   - portfolio-ollama (only with WITH_OLLAMA=true) internal, the chatbot's model, scales to zero
+#   - portfolio-ollama internal, the chatbot's model (Ollama on CPU), scales to zero
 #   - a managed identity that GitHub Actions signs in as (OpenID Connect: no password stored)
 #
-# Without Ollama the AI assistant still answers, with the best matching passages from the site.
-# Ollama on CPU costs roughly 2 vCPU + 4 GiB while it runs, so it is off unless asked for:
-#   WITH_OLLAMA=true bash setup-portfolio.sh
+# Ollama on CPU costs roughly 2 vCPU + 4 GiB while it runs, so it scales to zero when nobody chats.
+# Keep it warm with OLLAMA_MIN_REPLICAS=1, or leave it out with WITH_OLLAMA=false (the assistant
+# then answers with the best matching passages from the site).
 #
 # Each app gets its own https://<app>.<environment>.azurecontainerapps.io address: Container Apps
 # routes by host name, so the apps never compete for a port. Safe to run again. Remove the portfolio
@@ -26,7 +26,10 @@ set -euo pipefail
 RG="${RG:-rg-service-scheduler}"   # the Service Scheduler's resource group
 CAE="${CAE:-scheduler-env}"        # its Container Apps environment
 GITHUB_REPO="${GITHUB_REPO:-Buithienphuoc/my-portfolio}"
-WITH_OLLAMA="${WITH_OLLAMA:-false}"
+WITH_OLLAMA="${WITH_OLLAMA:-true}"
+# 0 = scales to zero when nobody chats (cheap; the first question after a quiet spell waits for
+# the model to load). 1 = always warm, about 2 vCPU + 4 GiB around the clock.
+OLLAMA_MIN_REPLICAS="${OLLAMA_MIN_REPLICAS:-0}"
 # Smaller than the local default (qwen2.5:3b) so CPU-only answers stay inside the timeout.
 OLLAMA_CHAT_MODEL="${OLLAMA_CHAT_MODEL:-qwen2.5:1.5b}"
 OLLAMA_EMBEDDING_MODEL="${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}"
@@ -73,17 +76,49 @@ DATABASE_URL=$(sed -E 's#/scheduler(_prod)?(\?|$)#/portfolio\2#' <<< "$SCHEDULER
 [ "$DATABASE_URL" != "$SCHEDULER_URL" ] || fail "Could not derive the portfolio database URL from scheduler-api's database-url."
 
 if [ "$WITH_OLLAMA" = true ]; then
-  step "Chatbot model app portfolio-ollama (internal, scales to zero)"
-  if ! exists az containerapp show -g "$RG" -n portfolio-ollama; then
-    # No volume: the models are pulled again whenever a replica starts (a few minutes). Until then
-    # the assistant falls back to matching passages.
-    az containerapp create -g "$RG" -n portfolio-ollama --environment "$CAE" --image ollama/ollama:latest \
-      --ingress internal --target-port 11434 \
-      --cpu 2.0 --memory 4.0Gi --min-replicas 0 --max-replicas 1 \
-      --scale-rule-name http-load --scale-rule-type http --scale-rule-http-concurrency 10 \
-      --command /bin/sh --args "-c" "ollama serve & until ollama list >/dev/null 2>&1; do sleep 1; done; ollama pull $OLLAMA_CHAT_MODEL; ollama pull $OLLAMA_EMBEDDING_MODEL; wait" \
-      -o none
+  step "Chatbot model app portfolio-ollama (internal, $OLLAMA_MIN_REPLICAS-1 replicas)"
+  # Written as YAML because the start-up command needs "sh -c", whose "-c" the az CLI would read
+  # as one of its own options. No volume: the models are pulled again whenever a replica starts
+  # (a minute or two); until then the assistant answers with matching passages.
+  ENV_ID=$(az containerapp env show -g "$RG" -n "$CAE" --query id -o tsv)
+  OLLAMA_YAML=$(mktemp --suffix .yaml)
+  cat > "$OLLAMA_YAML" <<YAML
+location: $LOCATION
+properties:
+  managedEnvironmentId: $ENV_ID
+  configuration:
+    ingress:
+      external: false
+      targetPort: 11434
+      transport: auto
+  template:
+    containers:
+      - name: ollama
+        image: docker.io/ollama/ollama:latest
+        command: ["/bin/sh", "-c"]
+        args:
+          - "ollama serve & until ollama list >/dev/null 2>&1; do sleep 1; done; ollama pull $OLLAMA_CHAT_MODEL; ollama pull $OLLAMA_EMBEDDING_MODEL; wait"
+        env:
+          - name: OLLAMA_KEEP_ALIVE
+            value: "24h"
+        resources:
+          cpu: 2.0
+          memory: 4Gi
+    scale:
+      minReplicas: $OLLAMA_MIN_REPLICAS
+      maxReplicas: 1
+      rules:
+        - name: http-load
+          http:
+            metadata:
+              concurrentRequests: "10"
+YAML
+  if exists az containerapp show -g "$RG" -n portfolio-ollama; then
+    az containerapp update -g "$RG" -n portfolio-ollama --yaml "$OLLAMA_YAML" -o none
+  else
+    az containerapp create -g "$RG" -n portfolio-ollama --yaml "$OLLAMA_YAML" -o none
   fi
+  rm -f "$OLLAMA_YAML"
   OLLAMA_ENV=(OLLAMA_BASE_URL=http://portfolio-ollama "OLLAMA_CHAT_MODEL=$OLLAMA_CHAT_MODEL" "OLLAMA_EMBEDDING_MODEL=$OLLAMA_EMBEDDING_MODEL")
 else
   # Nothing listens there, so the assistant and the search fail over at once (matching passages,

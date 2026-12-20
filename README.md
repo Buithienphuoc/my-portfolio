@@ -119,12 +119,12 @@ The site runs on Azure Container Apps next to the Service Scheduler ([Keyloop-ch
 1. In Azure Cloud Shell (Bash), after the Keyloop set-up has run once:
    ```bash
    curl -fsSL https://raw.githubusercontent.com/Buithienphuoc/my-portfolio/main/deploy/azure/setup.sh -o setup-portfolio.sh
-   bash setup-portfolio.sh                    # add WITH_OLLAMA=true for the model-backed chatbot (costs more)
+   bash setup-portfolio.sh                    # OLLAMA_MIN_REPLICAS=1 keeps the chatbot's model warm (costs more)
    ```
 2. The values it prints are already in the workflow (a repository variable of the same name overrides each). For a new Azure subscription, update them there.
 3. Push to `main` or re-run the CI/CD workflow: [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml) tests, builds both images, pushes them to the registry and rolls out `portfolio-api` then `portfolio-web`.
 
-Without Ollama the assistant still answers with the best matching passages from the site.
+The chatbot's model runs in `portfolio-ollama` (CPU, scales to zero). With `WITH_OLLAMA=false` the assistant answers with the best matching passages from the site instead.
 
 ## REST API
 

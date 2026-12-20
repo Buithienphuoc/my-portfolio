@@ -1,0 +1,191 @@
+# Continuous integration and delivery, the same way the Service Scheduler (Keyloop-challenge-case-A)
+# is deployed, and into the same Azure Container Apps environment.
+#
+#   every pull request and push: backend tests, Angular production build, both Docker images
+#   push to main:                the images are pushed to Azure Container Registry and rolled out to
+#                                Azure Container Apps (portfolio-api, portfolio-web), then smoke-tested
+#
+# The deploy runs only once deploy/azure/setup.sh has been run and its outputs saved as repository
+# variables (Settings → Secrets and variables → Actions → Variables):
+#   AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, AZURE_RESOURCE_GROUP, AZURE_ACR
+# GitHub signs in to Azure with OpenID Connect, so no password is stored anywhere.
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend tests (Scala 3 / Play)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: sbt
+      - uses: sbt/setup-sbt@v1
+      - run: sbt -batch test
+
+  frontend:
+    name: Web app (production build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx ng build --configuration production
+
+  images:
+    name: Docker images
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    permissions:
+      contents: read
+      id-token: write # OpenID Connect sign-in to Azure
+    env:
+      DEPLOY: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.AZURE_CLIENT_ID != '' }}
+    outputs:
+      registry: ${{ steps.registry.outputs.server }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: API image
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          load: true
+          tags: portfolio-api:latest
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+      - name: Web image
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          load: true
+          tags: portfolio-web:latest
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+
+      # The web image must start and serve the site with the nginx template rendered.
+      - name: Web image serves the site
+        run: |
+          docker run -d --name web -e API_UPSTREAM=127.0.0.1:9 -p 8080:80 portfolio-web:latest
+          for i in $(seq 1 20); do curl -fsS -o /dev/null http://localhost:8080/ && break; sleep 1; done
+          curl -fsS http://localhost:8080/ | grep -qi '<app-root' || { docker logs web; exit 1; }
+          docker rm -f web
+
+      - name: Sign in to Azure
+        if: env.DEPLOY == 'true'
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Push the images to Azure Container Registry
+        id: registry
+        if: env.DEPLOY == 'true'
+        run: |
+          acr="${{ vars.AZURE_ACR }}"
+          az acr login --name "$acr"
+          server=$(az acr show -n "$acr" --query loginServer -o tsv)
+          for app in api web; do
+            docker tag "portfolio-$app:latest" "$server/portfolio-$app:${{ github.sha }}"
+            docker push "$server/portfolio-$app:${{ github.sha }}"
+          done
+          echo "server=$server" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Deploy to Azure Container Apps
+    runs-on: ubuntu-latest
+    needs: images
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.AZURE_CLIENT_ID != ''
+    environment:
+      name: production
+      url: ${{ steps.rollout.outputs.url }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP || 'rg-service-scheduler' }}
+      REGISTRY: ${{ needs.images.outputs.registry }}
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Roll out the new images
+        id: rollout
+        run: |
+          exec 2> >(tee "$RUNNER_TEMP/rollout.err" >&2) # kept for the failure report below
+          az config set extension.use_dynamic_install=yes_without_prompt --only-show-errors
+          # The apps are created with a placeholder image on port 80. Point ingress at the real ports
+          # before the new image goes in: a revision whose port does not answer never becomes ready.
+          for pair in portfolio-api:9000 portfolio-web:80; do
+            app="${pair%%:*}"; port="${pair#*:}"
+            [ "$(az containerapp show -g "$RESOURCE_GROUP" -n "$app" --query properties.configuration.ingress.targetPort -o tsv)" = "$port" ] ||
+              az containerapp ingress update -g "$RESOURCE_GROUP" -n "$app" --target-port "$port" -o none
+          done
+          # Give both apps the registry's sign-in again before pulling (Azure sometimes reports
+          # "Authentication failed when pulling" for credentials that worked last time).
+          acr="${REGISTRY%%.*}"
+          acr_user=$(az acr credential show -n "$acr" --query username -o tsv)
+          acr_password=$(az acr credential show -n "$acr" --query "passwords[0].value" -o tsv)
+          echo "::add-mask::$acr_password"
+          for app in portfolio-api portfolio-web; do
+            az containerapp registry set -g "$RESOURCE_GROUP" -n "$app" --server "$REGISTRY" \
+              --username "$acr_user" --password "$acr_password" --only-show-errors -o none
+          done
+          # API first: the database migrates on its start-up, before the new web app needs it.
+          az containerapp update -g "$RESOURCE_GROUP" -n portfolio-api \
+            --image "$REGISTRY/portfolio-api:${{ github.sha }}" --only-show-errors -o none
+          az containerapp update -g "$RESOURCE_GROUP" -n portfolio-web \
+            --image "$REGISTRY/portfolio-web:${{ github.sha }}" --only-show-errors -o none
+          fqdn=$(az containerapp show -g "$RESOURCE_GROUP" -n portfolio-web --query properties.configuration.ingress.fqdn -o tsv)
+          echo "url=https://$fqdn" >> "$GITHUB_OUTPUT"
+      - name: Smoke test
+        run: |
+          url="${{ steps.rollout.outputs.url }}"
+          for i in $(seq 1 40); do
+            if curl -fsS "$url/api/health" && curl -fsS -o /dev/null "$url/"; then
+              echo; echo "Live at $url"; exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::The site did not become healthy in time"
+          exit 1
+      - name: Show why a rollout failed
+        if: failure()
+        run: |
+          annotate() { local t="${2//'%'/'%25'}"; t="${t//$'\r'/}"; echo "::error title=$1::${t//$'\n'/'%0A'}"; }
+          [ -s "$RUNNER_TEMP/rollout.err" ] && annotate "rollout" "$(tail -c 8000 "$RUNNER_TEMP/rollout.err")"
+          for app in portfolio-api portfolio-web; do
+            report=$( {
+              az containerapp revision list -g "$RESOURCE_GROUP" -n "$app" \
+                --query "[].{revision:name, active:properties.active, health:properties.healthState, state:properties.runningState, image:properties.template.containers[0].image}" -o table
+              az containerapp logs show -g "$RESOURCE_GROUP" -n "$app" --tail 60 --type console 2>/dev/null
+            } 2>&1 | tail -c 20000 || true)
+            annotate "$app" "$report"
+          done

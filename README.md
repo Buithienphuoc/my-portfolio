@@ -121,7 +121,7 @@ The site runs on Azure Container Apps next to the Service Scheduler ([Keyloop-ch
    curl -fsSL https://raw.githubusercontent.com/Buithienphuoc/my-portfolio/main/deploy/azure/setup.sh -o setup-portfolio.sh
    bash setup-portfolio.sh                    # add WITH_OLLAMA=true for the model-backed chatbot (costs more)
    ```
-2. Save the five values it prints as repository **variables** (Settings → Secrets and variables → Actions → Variables).
+2. The values it prints are already in the workflow (a repository variable of the same name overrides each). For a new Azure subscription, update them there.
 3. Push to `main` or re-run the CI/CD workflow: [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml) tests, builds both images, pushes them to the registry and rolls out `portfolio-api` then `portfolio-web`.
 
 Without Ollama the assistant still answers with the best matching passages from the site.

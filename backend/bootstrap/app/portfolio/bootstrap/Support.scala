@@ -15,12 +15,19 @@ import portfolio.post.domain.{Post, PostDraft}
 
 /** Loads binary seed data (images) that SQL migrations cannot carry comfortably. */
 object Seeder:
+  private val images = List(
+    ("avatar", "Phuoc Bui"),
+    ("bosch-milestone-award", "Bosch Milestone Merit Award, 5 Years of Dedication, 2021 - 2026")
+  )
+
   def seedMedia(media: MediaUseCases, env: Environment, log: Logger): Unit =
-    env.resourceAsStream("seed/avatar.jpg").foreach { in =>
-      try
-        media.ensure(MediaAsset("avatar", "avatar.jpg", "image/jpeg", in.readAllBytes(), Some("Phuoc Bui")))
-        log.info("Seed: avatar ready")
-      finally in.close()
+    images.foreach { (slug, alt) =>
+      env.resourceAsStream(s"seed/$slug.jpg").foreach { in =>
+        try
+          media.ensure(MediaAsset(slug, s"$slug.jpg", "image/jpeg", in.readAllBytes(), Some(alt)))
+          log.info(s"Seed: $slug ready")
+        finally in.close()
+      }
     }
 
 /** Decorator: any change to posts triggers a knowledge re-index, without the post module knowing about the chatbot. */

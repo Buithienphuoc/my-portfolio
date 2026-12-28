@@ -16,7 +16,8 @@ export interface Experience {
 }
 export interface Education { institution: string; degree: string; periodLabel: string; startYear: number; endYear?: number; detailsMd: string; }
 export interface SkillCategory { name: string; skills: string[]; }
-export interface Resume { profile: Profile; experience: Experience[]; education: Education[]; skills: SkillCategory[]; }
+export interface Award { title: string; issuer: string; periodLabel: string; detailsMd: string; imageUrl?: string; imageAlt?: string; }
+export interface Resume { profile: Profile; experience: Experience[]; education: Education[]; skills: SkillCategory[]; awards: Award[]; }
 
 export interface Tag { slug: string; name: string; }
 export interface Project {

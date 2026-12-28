@@ -45,7 +45,7 @@ Tests: `cd backend && sbt test` (core validation, mailbox rules, and the real La
 
 ## Pages
 
-- **Home** – avatar, introduction (RMIT Master of AI, Bachelor of IT), experience, education, skills, leadership, featured projects, latest posts. All from the database.
+- **Home** – avatar, introduction (RMIT Master of AI, Bachelor of IT), experience, awards, education, skills, leadership, featured projects, latest posts. All from the database.
 - **Projects** – the 8 GitHub repositories with a summary written after reading each one's code; detail page per project.
 - **Logs** – blog posts written in Markdown.
 - **Hobbies** – astronomy & astrophysics, and an introduction to *Five Equations That Changed the World* (Michael Guillen) with its five equations.

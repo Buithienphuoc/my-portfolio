@@ -38,5 +38,8 @@ final case class Education(institution: String, degree: String, periodLabel: Str
 
 final case class SkillCategory(name: String, skills: List[String])
 
+final case class Award(title: String, issuer: String, periodLabel: String, detailsMd: String, imageSlug: Option[String], imageAlt: Option[String])
+
 /** The whole CV, as shown on the home page. */
-final case class Resume(profile: Profile, experience: List[Experience], education: List[Education], skills: List[SkillCategory])
+final case class Resume(profile: Profile, experience: List[Experience], education: List[Education], skills: List[SkillCategory],
+                        awards: List[Award])

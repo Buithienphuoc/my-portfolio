@@ -72,8 +72,27 @@
       </div>
     </section>
 
+    @if (r.awards.length) {
+      <section class="section" id="awards">
+        <div class="section-title"><span class="index">03</span><h2>Awards</h2></div>
+        @for (a of r.awards; track a.title) {
+          <article class="panel orange award">
+            @if (a.imageUrl) {
+              <a [href]="a.imageUrl" target="_blank" rel="noopener"><img [src]="a.imageUrl" [alt]="a.imageAlt || a.title" loading="lazy" /></a>
+            }
+            <div>
+              <div class="mono accent">{{ a.periodLabel }}</div>
+              <h3>{{ a.title }}</h3>
+              <div class="muted mono">{{ a.issuer }}</div>
+              <div class="prose" [innerHTML]="a.detailsMd | markdown"></div>
+            </div>
+          </article>
+        }
+      </section>
+    }
+
     <section class="section" id="education">
-      <div class="section-title"><span class="index">03</span><h2>Education</h2></div>
+      <div class="section-title"><span class="index">04</span><h2>Education</h2></div>
       <div class="edu">
         @for (e of r.education; track e.degree) {
           <article class="panel">
@@ -87,7 +106,7 @@
     </section>
 
     <section class="section" id="skills">
-      <div class="section-title"><span class="index">04</span><h2>Skills</h2></div>
+      <div class="section-title"><span class="index">05</span><h2>Skills</h2></div>
       <div class="skills">
         @for (c of r.skills; track c.name) {
           <div class="panel">
@@ -100,7 +119,7 @@
 
     @if (other().length) {
       <section class="section" id="community">
-        <div class="section-title"><span class="index">05</span><h2>Leadership & more</h2></div>
+        <div class="section-title"><span class="index">06</span><h2>Leadership & more</h2></div>
         <div class="edu">
           @for (e of other(); track e.id) {
             <article class="panel">
@@ -116,7 +135,7 @@
 
     @if (featured().length) {
       <section class="section">
-        <div class="section-title"><span class="index">06</span><h2>Featured programs</h2></div>
+        <div class="section-title"><span class="index">07</span><h2>Featured programs</h2></div>
         <div class="featured">
           @for (p of featured(); track p.slug) {
             <a class="panel card" [routerLink]="['/projects', p.slug]">
@@ -133,7 +152,7 @@
 
     @if (posts().length) {
       <section class="section">
-        <div class="section-title"><span class="index">07</span><h2>Latest logs</h2></div>
+        <div class="section-title"><span class="index">08</span><h2>Latest logs</h2></div>
         <div class="featured">
           @for (p of posts(); track p.slug) {
             <a class="panel card" [routerLink]="['/posts', p.slug]">

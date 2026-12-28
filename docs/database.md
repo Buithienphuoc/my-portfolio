@@ -15,8 +15,9 @@ PostgreSQL, migrated by Flyway at start-up. Each module owns its tables and ship
 | V1_7 | chatbot | `chat_session`, `chat_message`, `knowledge_chunk` |
 | V3_0 / V3_1 | hobby | `hobby`, `book`, `book_highlight` + astronomy and *Five Equations That Changed the World* |
 | V3_2 | page | `hobbies` route |
+| V4_0 | profile | `award` + the Bosch Milestone Merit Award |
 
-Cross-module references use stable slugs instead of foreign keys (`profile.avatar_slug`, `post.cover_slug` → `media_asset.slug`), so a module's tables can move without breaking another module's constraints. Inside a module, real foreign keys with `ON DELETE CASCADE` keep data consistent.
+Cross-module references use stable slugs instead of foreign keys (`profile.avatar_slug`, `award.image_slug`, `post.cover_slug` → `media_asset.slug`), so a module's tables can move without breaking another module's constraints. Inside a module, real foreign keys with `ON DELETE CASCADE` keep data consistent.
 
 ```mermaid
 erDiagram
@@ -60,6 +61,15 @@ erDiagram
     bigint experience_id FK
     varchar title
     text detail_md
+  }
+  award {
+    bigint id PK
+    varchar title
+    varchar issuer
+    varchar period_label
+    text details_md
+    varchar image_slug
+    varchar image_alt
   }
   education {
     bigint id PK

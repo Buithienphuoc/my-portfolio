@@ -48,3 +48,11 @@ final class PgProfileRepository(db: Db) extends ProfileRepository:
         if acc.lastOption.exists(_._1 == cat) then acc.init :+ (cat -> (acc.last._2 :+ skill)) else acc :+ (cat -> Vector(skill))
       }.map { case (c, ss) => SkillCategory(c, ss.toList) }.toList
   }
+
+  def awards(): List[Award] = db.withConnection { implicit c =>
+    SQL"SELECT title, issuer, period_label, details_md, image_slug, image_alt FROM award ORDER BY sort_order, id".as(
+      (str("title") ~ str("issuer") ~ str("period_label") ~ str("details_md") ~ get[Option[String]]("image_slug") ~
+        get[Option[String]]("image_alt")).map {
+        case t ~ i ~ p ~ d ~ s ~ a => Award(t, i, p, d, s, a)
+      }.*)
+  }

@@ -68,6 +68,12 @@ details { margin-top: .6rem; border-top: 1px dashed var(--cyan-faint); padding-t
   .items { display: grid; gap: .9rem; margin-top: .9rem; }
   .item strong { font-weight: 600; color: #fff; font-size: .95rem; } .item .prose { font-size: .92rem; } }
 
+.award { display: grid; grid-template-columns: minmax(200px, 300px) 1fr; gap: 1.8rem; align-items: center;
+  & + & { margin-top: 1.2rem; }
+  img { display: block; width: 100%; height: auto; aspect-ratio: 1100 / 1740; object-fit: cover; border: 1px solid var(--cyan-dim); }
+  h3 { margin: .4rem 0; }
+  @media (max-width: 600px) { grid-template-columns: 1fr; a { max-width: 300px; margin: 0 auto; } } }
+
 .edu, .skills, .featured { display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
 .skills { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); h3 { color: var(--cyan); font-size: .85rem; text-transform: uppercase; } }
 .card { display: block; color: var(--text); transition: transform .25s, border-color .25s;

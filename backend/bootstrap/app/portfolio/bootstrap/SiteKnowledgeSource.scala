@@ -43,9 +43,13 @@ final class SiteKnowledgeSource(profile: ProfileUseCases, pages: PageUseCases, p
         KnowledgeDocument("education", i.toString, s"${e.degree} – ${e.institution} (${e.periodLabel})", Some("/#education"),
           s"${p.fullName} studied ${e.degree} at ${e.institution}, ${e.periodLabel}.\n\n${plain(e.detailsMd)}")
       }
+      val awards = r.awards.zipWithIndex.map { case (a, i) =>
+        KnowledgeDocument("award", i.toString, s"Award: ${a.title} (${a.periodLabel})", Some("/#awards"),
+          s"${p.fullName} received the award ${a.title} from ${a.issuer}, ${a.periodLabel}.\n\n${plain(a.detailsMd)}")
+      }
       val skills = KnowledgeDocument("skills", "all", s"${p.fullName}'s technical skills", Some("/#skills"),
         r.skills.map(c => s"${c.name}: ${c.skills.mkString(", ")}.").mkString("\n"))
-      overview :: skills :: exp ::: edu
+      overview :: skills :: exp ::: awards ::: edu
     }
     val projectDocs = projects.list(None, None).map { pr =>
       KnowledgeDocument("project", pr.slug, s"Project: ${pr.name}", Some(s"/projects/${pr.slug}"),

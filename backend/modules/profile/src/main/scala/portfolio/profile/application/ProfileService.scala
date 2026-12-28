@@ -13,11 +13,12 @@ trait ProfileRepository:
   def experience(): List[Experience]
   def education(): List[Education]
   def skills(): List[SkillCategory]
+  def awards(): List[Award]
 
 final class ProfileService(repo: ProfileRepository) extends ProfileUseCases:
   def resume(): Result[Resume] =
     repo.profile().toRight(DomainError.NotFound("Profile")).map { p =>
       // Current jobs first, then most recent; the repository already orders by sort_order as a tie-break.
       val exp = repo.experience().sortBy(e => (e.kind.ordinal, e.endDate.isDefined, -e.startDate.toEpochDay))
-      Resume(p, exp, repo.education(), repo.skills())
+      Resume(p, exp, repo.education(), repo.skills(), repo.awards())
     }

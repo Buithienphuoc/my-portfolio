@@ -12,6 +12,9 @@ object ProfileJson:
   given Writes[Experience] = Writes(e => Json.writes[Experience].writes(e).as[JsObject] + ("current" -> JsBoolean(e.isCurrent)))
   given Writes[Education] = Json.writes[Education]
   given Writes[SkillCategory] = Json.writes[SkillCategory]
+  given Writes[Award] = Writes { a =>
+    Json.writes[Award].writes(a).as[JsObject] + ("imageUrl" -> a.imageSlug.fold[JsValue](JsNull)(s => JsString(s"/api/media/$s")))
+  }
   given Writes[Profile] = Writes { p =>
     Json.writes[Profile].writes(p).as[JsObject] + ("avatarUrl" -> p.avatarSlug.fold[JsValue](JsNull)(s => JsString(s"/api/media/$s")))
   }

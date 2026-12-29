@@ -16,7 +16,7 @@ PostgreSQL, migrated by Flyway at start-up. Each module owns its tables and ship
 | V3_0 / V3_1 | hobby | `hobby`, `book`, `book_highlight` + astronomy and *Five Equations That Changed the World* |
 | V3_2 | page | `hobbies` route |
 | V4_0 | profile | `award` + the Bosch Milestone Merit Award |
-| V4_1 | profile | new avatar photo (`profile.avatar_slug`) |
+| V4_1 / V4_2 | profile | new avatar photo, then a wider crop (`profile.avatar_slug`) |
 
 Cross-module references use stable slugs instead of foreign keys (`profile.avatar_slug`, `award.image_slug`, `post.cover_slug` → `media_asset.slug`), so a module's tables can move without breaking another module's constraints. Inside a module, real foreign keys with `ON DELETE CASCADE` keep data consistent.
 

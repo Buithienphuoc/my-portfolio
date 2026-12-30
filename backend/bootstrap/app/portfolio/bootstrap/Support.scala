@@ -16,7 +16,7 @@ import portfolio.post.domain.{Post, PostDraft}
 /** Loads binary seed data (images) that SQL migrations cannot carry comfortably. */
 object Seeder:
   private val images = List(
-    ("avatar-presenting-wider", "Phuoc Bui"),
+    ("avatar-speaking", "Phuoc Bui"),
     ("bosch-milestone-award", "Bosch Milestone Merit Award, 5 Years of Dedication, 2021 - 2026")
   )
 

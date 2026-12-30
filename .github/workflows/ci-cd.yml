@@ -121,6 +121,14 @@ jobs:
             docker push "$server/portfolio-$app:${{ github.sha }}"
           done
           echo "server=$server" >> "$GITHUB_OUTPUT"
+      # "You don't have access to registry" has several causes; these two settings tell them apart.
+      # Read-only, and no identifiers: this repository's logs are public.
+      - name: Show why Azure refused the registry
+        if: failure() && env.DEPLOY == 'true'
+        run: |
+          state=$(az account show --query state -o tsv 2>/dev/null || true)
+          access=$(az acr show -n "$AZURE_ACR" --query publicNetworkAccess -o tsv 2>/dev/null || true)
+          echo "::error title=Azure access::Subscription state: ${state:-unknown}. Registry public access: ${access:-unknown}."
 
   deploy:
     name: Deploy to Azure Container Apps
